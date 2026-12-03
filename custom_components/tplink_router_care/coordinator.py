@@ -6,6 +6,7 @@ import asyncio
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import datetime, timedelta
+import hashlib
 import logging
 from typing import Any
 
@@ -26,6 +27,8 @@ from .api import (
     RouterLoginError,
 )
 from .const import (
+    DATA_GUEST_PASSWORD_CHANGED_AT,
+    DATA_GUEST_PASSWORD_FINGERPRINT,
     DATA_GUEST_SUPPORTED,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
@@ -48,6 +51,11 @@ _LOGIN_REFUSED_HINT = (
 )
 
 type RouterConfigEntry = ConfigEntry[RouterCoordinator]
+
+
+def _password_fingerprint(entry_id: str, password: str) -> str:
+    """Salted hash, so the entry never holds a second plaintext copy."""
+    return hashlib.sha256(f"{entry_id}:{password}".encode()).hexdigest()
 
 
 def scan_interval(entry: ConfigEntry) -> timedelta | None:
@@ -217,6 +225,9 @@ class RouterCoordinator(DataUpdateCoordinator[RouterData]):
             # the last known values rather than blanking the QR code until the
             # next poll (which may be a day or a week away).
             data.guest_5g = self.data.guest_5g
+        data.guest_password_changed_at = self._async_track_guest_password(
+            data.guest_5g
+        )
         if data.guest_5g is not None and not self.config_entry.data.get(
             DATA_GUEST_SUPPORTED
         ):
@@ -267,8 +278,34 @@ class RouterCoordinator(DataUpdateCoordinator[RouterData]):
 
         self._note_login_ok()
         self._async_cancel_recheck()
+        changed_at = self._async_track_guest_password(guest)
         if self.data is not None:
-            self.async_set_updated_data(replace(self.data, guest_5g=guest))
+            self.async_set_updated_data(
+                replace(self.data, guest_5g=guest, guest_password_changed_at=changed_at)
+            )
+
+    @callback
+    def _async_track_guest_password(self, guest: GuestWifi | None) -> datetime | None:
+        """Note a guest password change; return when it last changed.
+
+        Compares the password the router reports with the one seen before, so
+        it also catches changes made in the router's web page or the Tether
+        app (at the next poll). The first password ever seen records no time,
+        because when it was set is unknown. Saved in the entry, so it survives
+        restarts.
+        """
+        entry = self.config_entry
+        if guest is not None and guest.password is not None:
+            fingerprint = _password_fingerprint(entry.entry_id, guest.password)
+            previous = entry.data.get(DATA_GUEST_PASSWORD_FINGERPRINT)
+            if fingerprint != previous:
+                data = {**entry.data, DATA_GUEST_PASSWORD_FINGERPRINT: fingerprint}
+                if previous is not None:
+                    data[DATA_GUEST_PASSWORD_CHANGED_AT] = dt_util.utcnow().isoformat()
+                    _LOGGER.debug("Guest Wi-Fi password changed")
+                self.hass.config_entries.async_update_entry(entry, data=data)
+        value = entry.data.get(DATA_GUEST_PASSWORD_CHANGED_AT)
+        return dt_util.parse_datetime(value) if isinstance(value, str) else None
 
     @callback
     def _async_schedule_recheck(self) -> None:

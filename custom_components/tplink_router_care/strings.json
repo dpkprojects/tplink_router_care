@@ -98,6 +98,9 @@
       "guest_5g_password": {
         "name": "Guest 5 GHz password"
       },
+      "guest_password_changed": {
+        "name": "Guest password last changed"
+      },
       "guest_5g_ssid": {
         "name": "Guest 5 GHz SSID"
       },

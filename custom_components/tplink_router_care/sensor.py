@@ -79,6 +79,15 @@ SENSORS: tuple[RouterSensorDescription, ...] = (
         guest=True,
     ),
     RouterSensorDescription(
+        key="guest_password_changed",
+        translation_key="guest_password_changed",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        value_fn=lambda d: d.guest_password_changed_at,
+        guest=True,
+        # A past event: still true while the router is unreachable.
+        keep_on_failure=True,
+    ),
+    RouterSensorDescription(
         key="guest_5g_ssid",
         translation_key="guest_5g_ssid",
         value_fn=lambda d: d.guest_5g.ssid,

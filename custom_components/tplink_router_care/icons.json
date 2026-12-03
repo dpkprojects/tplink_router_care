@@ -20,6 +20,9 @@
       "guest_5g_password": {
         "default": "mdi:key-wireless"
       },
+      "guest_password_changed": {
+        "default": "mdi:lock-clock"
+      },
       "guest_5g_ssid": {
         "default": "mdi:wifi"
       }

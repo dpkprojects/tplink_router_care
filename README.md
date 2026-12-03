@@ -88,6 +88,12 @@ in turn. The model it finds is saved, so later polls skip this step.
   guest password every hour.
 - **Guest 5 GHz password** and **Guest 5 GHz SSID** sensors. Show the current guest password and
   network name, so you can read them off the device page.
+- **Guest password last changed** (timestamp sensor). When the guest Wi-Fi password last changed,
+  whether by the button, automatic rotation, the router's web page or the Tether app. Changes made
+  through this integration are timed exactly; changes made elsewhere are noticed at the next poll,
+  so the time is when Home Assistant first saw the new password. It shows "Unknown" until the
+  first change after installing, because the router doesn't report when a password was set. Only
+  a fingerprint of the password is stored, and the time survives restarts.
 - **Guest 5 GHz QR code** image. A Wi-Fi card with a scannable QR code plus the network name and
   password, generated in memory from what the router reports. It updates automatically when the
   password changes, and guests can join by pointing their phone camera at it. Choose a **Light**

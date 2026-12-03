@@ -92,6 +92,9 @@ class RouterData:
     guest_5g_failed: bool = False
     # When this snapshot was read from the router (UTC); set by the coordinator.
     fetched_at: datetime | None = None
+    # When the guest password was last seen to change (UTC); set by the
+    # coordinator. None until a change has been seen.
+    guest_password_changed_at: datetime | None = None
 
 
 def generate_password(length: int = GUEST_PASSWORD_LENGTH) -> str:

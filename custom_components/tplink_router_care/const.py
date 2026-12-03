@@ -46,6 +46,10 @@ ROTATION_RETRY_DELAYS: Final = (
 # Entry data flag: this router has shown a 5 GHz guest network at least once,
 # so guest entities are created even if reading it fails during startup.
 DATA_GUEST_SUPPORTED: Final = "guest_5g_supported"
+# Entry data keys: a salted SHA-256 of the guest password last seen (never the
+# password itself), and when a different one was first seen (ISO, UTC).
+DATA_GUEST_PASSWORD_FINGERPRINT: Final = "guest_password_fingerprint"
+DATA_GUEST_PASSWORD_CHANGED_AT: Final = "guest_password_changed_at"
 
 # After a failed poll, retry sooner than the configured interval (never later),
 # stepping through these waits; the last one repeats until a poll succeeds.
